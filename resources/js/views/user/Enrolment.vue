@@ -1099,7 +1099,7 @@ const toogleStatus = async (id = null) => {
 };
 </script>
 <template>
-  <CRow class="patient-management-page"> 
+  <CRow class="patient-management-page">
     <!-- ====================================================== -->
     <!-- FORM -->
     <!-- ====================================================== -->
@@ -1774,16 +1774,16 @@ const toogleStatus = async (id = null) => {
                       </CFormFeedback>
                     </CCol>
 
-                    <CCol md="6" class="mb-3">
-                      <!-- Location -->
+                    <!-- <CCol md="6" class="mb-3">
+
                       <CFormLabel>Placement Start Date</CFormLabel>
                       <CDatePicker v-model:date="form.placement_start" format="dd/MM/yyyy" />
                     </CCol>
                     <CCol md="6" class="mb-3">
-                      <!-- Location -->
+
                       <CFormLabel>Placement End Date</CFormLabel>
                       <CDatePicker v-model:date="form.placement_end" format="dd/MM/yyyy" />
-                    </CCol>
+                    </CCol> -->
 
                     <CCol md="6" class="mb-3">
                       <!-- Location -->

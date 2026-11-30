@@ -25,7 +25,7 @@ class EnrolmentController extends Controller
 
         $query = Enrolment::query()
             ->with(['vendor', 'designation'])
-            ->select(['id', 'first_name', 'last_name', 'vendor_id', 'phone', 'status', 'profile_photo', 'designation', 'hospital_id', 'highest_qualification', 'address'])
+            ->select(['id', 'first_name', 'last_name', 'vendor_id', 'phone', 'status', 'profile_photo', 'designation', 'hospital_id', 'highest_qualification', 'address', 'is_engaged'])
             ->selectRaw("CONCAT(first_name, ' ', last_name) as name");
 
         // Vendor can only see his own enrolments

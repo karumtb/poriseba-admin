@@ -791,13 +791,7 @@ class PatientController extends Controller
 
         if ($requirement) {
 
-            // 1. Preferred Service Area
-            if (!empty($requirement->service_location_area)) {
-                $query->where(
-                    'area_id',
-                    $requirement->service_location_area
-                );
-            }
+
 
             // 2. Preferred Caregiver Gender
             if (!empty($requirement->caregiver_gender)) {

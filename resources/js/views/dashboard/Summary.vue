@@ -45,7 +45,7 @@ onMounted(() => {
         <div>
             <h2>Welcome back, Admin! 👋</h2>
             <p>Here's what's happening with your healthcare platform today.</p>
-        </div> 
+        </div>
     </div>
 
     <!-- Statistics -->
@@ -59,7 +59,7 @@ onMounted(() => {
                     </div>
                     <CIcon :icon="cilOptions" class="pori-stat-menu" />
                 </div>
-               
+
                 <h3>12,845</h3>
                 <div class="pori-stat-label">Total Patients</div>
 
@@ -371,66 +371,24 @@ onMounted(() => {
 
         </div>
     </div>
- 
+
 
 </section>
 
-  <div class="position-relative"> 
+  <div class="position-relative">
     <!-- Loader -->
     <div v-if="loading" class="dashboard-loader">
       <CSpinner color="primary" />
     </div>
 
-    <CRow :xs="{ gutter: 4 }">
-      <CCol :sm="6" :xl="3" :xxl="3">
-        <CWidgetStatsA color="primary">
-          <template #value>
-            {{ summary_data?.total_enrolment }}
-          </template>
 
-          <template #title>Total Enrolment</template>
-        </CWidgetStatsA>
-      </CCol>
-
-      <CCol
-        :sm="6"
-        :xl="3"
-        :xxl="3"
-        v-if="authStore.user?.role == 'admin'"
-      >
-        <CWidgetStatsA color="info">
-          <template #value>
-            {{ summary_data?.total_institute }}
-          </template>
-
-          <template #title>Total Institution</template>
-        </CWidgetStatsA>
-      </CCol>
-
-      <CCol
-        :sm="6"
-        :xl="3"
-        :xxl="3"
-        v-if="authStore.user?.role == 'admin'"
-      >
-        <CWidgetStatsA color="warning">
-          <template #value>
-            0
-          </template>
-
-          <template #title>Hiring Organisation</template>
-        </CWidgetStatsA>
-      </CCol>
-
-
-    </CRow>
   </div>
 </template>
 
 
-<style scoped> 
- 
-        /* Content */ 
+<style scoped>
+
+        /* Content */
 
         .pori-welcome {
             display: flex;
@@ -444,13 +402,13 @@ onMounted(() => {
             font-size: 21px;
             font-weight: 700;
             margin: 0 0 6px;
-        } 
+        }
 
         .pori-welcome p {
             color: var(--pori-muted);
             margin: 0;
             font-size: 11px;
-        } 
+        }
 
         /* Cards */
         .pori-stat-card {
@@ -521,7 +479,7 @@ onMounted(() => {
         .pori-stat-row .pori-stat-label { color: rgba(255,255,255,0.88); }
         .pori-stat-row .pori-stat-menu { color: rgba(255,255,255,0.72); }
         .pori-stat-row .pori-stat-footer { border-top-color: rgba(255,255,255,0.24); }
-        .pori-stat-row .pori-growth { 
+        .pori-stat-row .pori-growth {
           color: #fff;
           display: flex;
           align-items: center;
@@ -939,7 +897,7 @@ onMounted(() => {
             font-size: 15px;
         }
 
-        
+
 
         /* Responsive */
         @media (max-width: 1199px) {
@@ -1014,7 +972,7 @@ onMounted(() => {
                 font-size: 18px;
             }
 
-            
+
 
             .pori-panel {
                 padding: 15px;
