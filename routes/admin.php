@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PatientController;
+use App\Http\Controllers\Admin\CaregiverRequestController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/subscription-plan/remove', [SubscriptionPlanController::class, 'destroy']);
         Route::post('/placement-request', [EnrolmentController::class, 'placement_request']);
         Route::post('/masters', [MasterController::class, 'index']);
+        Route::post('/master/store', [MasterController::class, 'store']);
         Route::post('/designation/save', [DesignationController::class, 'save']);
     });
     // Hospital Role Restricted Routes
@@ -51,6 +53,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/enrolment/bulk-approve', [EnrolmentController::class, 'bulkApprove']);
         Route::post('/hiring-request/approve', [EnrolmentController::class, 'bulkApproveHiring']);
         Route::post('/enrolment/release', [EnrolmentController::class, 'releaseEnrolment']);
+        Route::post('/caregiver/requests', [CaregiverRequestController::class, 'index']);
+        Route::post('/caregiver/requests/approve', [CaregiverRequestController::class, 'approveCaregiverRequest']);
     });
 
     Route::middleware('role:admin,vendor,hospital')->group(function () {

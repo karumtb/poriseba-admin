@@ -526,11 +526,17 @@ class PatientController extends Controller
             ])
             ->with([
                 'currentServiceRequirement:id,patient_id,care_type,service_category,duty_hours',
-                'serviceRequirements:id,patient_id,care_type,service_category',
+                'currentServiceRequirement.careTypeMaster:id,name',
+                'currentServiceRequirement.dutyHoursMaster:id,name',
+                'currentServiceRequirement.serviceCategoryMaster:id,name',
+
+                'serviceRequirements:id,patient_id,care_type,service_category,duty_hours',
+                'serviceRequirements.careTypeMaster:id,name',
+                'serviceRequirements.dutyHoursMaster:id,name',
+                'serviceRequirements.serviceCategoryMaster:id,name',
 
                 'caregiverAssignments:id,patient_id,caregiver_id,status',
 
-                // Enrolment table
                 'caregiverAssignments.caregiver:id,first_name,last_name',
             ]);
 

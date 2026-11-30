@@ -4819,3 +4819,6 @@ aside.pori-sidebar {
     z-index: 1055 !important;
   }
 }
+.Vue-Toastification__container {
+  z-index: 999999 !important;
+}

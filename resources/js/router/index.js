@@ -75,6 +75,11 @@ const routes = [
         name: 'CaregiverAssignment',
         component: () => import('@/views/caregiver/CaregiverAssignment.vue'),
       },
+      {
+        path: '/caregiver-request',
+        name: 'Caregiver Request',
+        component: () => import('@/views/user/CaregiverRequest.vue'),
+      },
     ],
   },
 

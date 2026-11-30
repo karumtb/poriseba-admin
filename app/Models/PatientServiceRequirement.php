@@ -91,4 +91,30 @@ class PatientServiceRequirement extends Model
             'service_requirement_id'
         );
     }
+    public function careTypeMaster(): BelongsTo
+    {
+        return $this->belongsTo(
+            CareType::class,
+            'care_type',
+            'id'
+        );
+    }
+
+    public function dutyHoursMaster(): BelongsTo
+    {
+        return $this->belongsTo(
+            DutyHour::class,
+            'duty_hours',
+            'id'
+        );
+    }
+
+    public function serviceCategoryMaster(): BelongsTo
+    {
+        return $this->belongsTo(
+            Designation::class,
+            'service_category',
+            'id'
+        );
+    }
 }

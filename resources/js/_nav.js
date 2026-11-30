@@ -65,6 +65,12 @@ export default function getNav(user) {
       to: '/enrolment',
       icon: cilClipboard,
     },
+    {
+      component: 'CNavItem',
+      name: 'Caregiver Request',
+      to: '/caregiver-request',
+      icon: cilClipboard,
+    },
 
     ...(user?.role === 'admin'
       ? [

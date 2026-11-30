@@ -20,7 +20,6 @@ import api from '@/services/adminAxios';
 const toast = useToast();
 import moment from 'moment';
 import { loadingStore } from '@/services/loading';
-const savingDesignation = ref(false);
 import {
   cilPeople,
   cilHeart,
@@ -65,9 +64,38 @@ const props = defineProps({
 | Later, replace these refs with API/service calls.
 |--------------------------------------------------------------------------
 */
-const designations = ref([]);
-const showAddDesignation = ref(false);
-const newDesignation = ref('');
+// Master dropdown state: all three lists come from POST /masters.
+const masterOptions = reactive({
+  CareType: [],
+  DutyHour: [],
+  Designation: [],
+});
+const showAddMaster = ref(false);
+const newMasterName = ref('');
+const selectedMasterType = ref('');
+const savingMaster = ref(false);
+
+// UI keys are mapped to the exact snake_case values accepted by Laravel.
+const masterConfig = {
+  CareType: {
+    apiType: 'care_type',
+    label: 'Care Type',
+    field: 'careType',
+    placeholder: 'Enter care type',
+  },
+  DutyHour: {
+    apiType: 'duty_hour',
+    label: 'Duty Hours',
+    field: 'dutyHours',
+    placeholder: 'Enter duty hours',
+  },
+  Designation: {
+    apiType: 'designation',
+    label: 'Service Category',
+    field: 'serviceCategory',
+    placeholder: 'Enter service category',
+  },
+};
 const route = useRoute();
 const router = useRouter();
 const patients = ref([]);
@@ -335,45 +363,141 @@ const {
   dietaryPreferences: { default: '', required: false },
 });
 
-// Master dropdowns are loaded from the same /masters API used by Enrolment.
-// The API returns { data: { areas: [{id,name}], languages: [{id,name}], religions: [{id,name}] } }.
+// Master dropdowns are loaded from POST /masters.
 const areas = ref([]);
 const languages = ref([]);
 const religions = ref([]);
 
 const mapMasterOptions = (items = []) =>
-  (Array.isArray(items) ? items : []).map((item) => ({
-    label: item.name,
-    value: item.id,
-  }));
+  (Array.isArray(items) ? items : [])
+    .filter((item) => item && item.id !== null && item.id !== undefined && item.name)
+    .map((item) => ({ label: item.name, value: item.id }));
 
 const getMasters = async () => {
   try {
     const response = await api.post('/masters');
     const masterData = response?.data?.data || {};
+
     areas.value = mapMasterOptions(masterData.areas);
     languages.value = mapMasterOptions(masterData.languages);
     religions.value = mapMasterOptions(masterData.religions);
+
+    masterOptions.CareType = mapMasterOptions(masterData.care_types);
+    masterOptions.DutyHour = mapMasterOptions(masterData.duty_hours);
+    masterOptions.Designation = mapMasterOptions(masterData.designations);
   } catch (error) {
     console.error('Patient masters loading error:', error);
-    toast.error(error?.response?.data?.message || 'Unable to load area, language and religion options.');
+    toast.error(error?.response?.data?.message || 'Unable to load master dropdown options.');
   }
 };
 
-const masterId = (value) => {
+// Convert an API value (ID, string ID, or related object) into the Select ID.
+// If the API returns a name instead of an ID, resolve it against the loaded options.
+const masterId = (value, options = []) => {
   if (value === null || value === undefined || value === '') return '';
-  if (typeof value === 'object') return value.id ?? '';
-  return value;
+
+  if (typeof value === 'object') {
+    if (value.id !== undefined && value.id !== null) return value.id;
+    if (value.value !== undefined && value.value !== null) return value.value;
+    value = value.name ?? value.label ?? '';
+  }
+
+  const match = options.find(
+    (item) => String(item.value) === String(value) || String(item.label).toLowerCase() === String(value).toLowerCase()
+  );
+
+  return match ? match.value : value;
 };
 
-// Resolve master IDs to readable names in the review/preview section.
+// Always display the master label in Review; never expose a numeric master ID.
 const masterName = (options, value) => {
   if (value === null || value === undefined || value === '') return '-';
 
-  const id = typeof value === 'object' ? value.id : value;
-  const option = (options || []).find((item) => String(item.value) === String(id));
+  if (typeof value === 'object') {
+    if (value.name) return value.name;
+    if (value.label) return value.label;
+    value = value.id ?? value.value ?? '';
+  }
 
-  return option?.label || '-';
+  const option = options.find(
+    (item) => String(item.value) === String(value) || String(item.label).toLowerCase() === String(value).toLowerCase()
+  );
+
+  if (option) return option.label;
+
+  // If a numeric ID has no matching master record, do not show that ID to users.
+  if (/^\d+$/.test(String(value))) return '-';
+
+  // Backward compatibility if older records stored the text rather than the ID.
+  return String(value);
+};
+
+const openAddMaster = (type) => {
+  if (!masterConfig[type]) return;
+  selectedMasterType.value = type;
+  newMasterName.value = '';
+  showAddMaster.value = true;
+};
+
+const addNewMaster = async () => {
+  const type = selectedMasterType.value;
+  const config = masterConfig[type];
+  const name = newMasterName.value.trim();
+
+  if (!config) return;
+  if (!name) {
+    toast.error(`Please enter ${config.label.toLowerCase()}.`);
+    return;
+  }
+
+  const existing = masterOptions[type].find((item) => item.label.toLowerCase() === name.toLowerCase());
+
+  if (existing) {
+    careForm[config.field] = existing.value;
+    validateCareField(config.field);
+    showAddMaster.value = false;
+    newMasterName.value = '';
+    toast.info('This master already exists and has been selected.');
+    return;
+  }
+
+  try {
+    savingMaster.value = true;
+
+    // Laravel validation expects type: care_type | duty_hour | designation.
+    const response = await api.post('/master/store', {
+      name,
+      type: config.apiType,
+    });
+
+    const result = response?.data?.data;
+    if (!result || result.id === null || result.id === undefined || !result.name) {
+      toast.error(response?.data?.message || 'The server did not return the created master (id, name).');
+      return;
+    }
+
+    const alreadyAdded = masterOptions[type].some((item) => String(item.value) === String(result.id));
+
+    if (!alreadyAdded) {
+      masterOptions[type] = [...masterOptions[type], { label: result.name, value: result.id }];
+    }
+
+    // Select the newly created record in the correct form field.
+    careForm[config.field] = result.id;
+    validateCareField(config.field);
+
+    showAddMaster.value = false;
+    newMasterName.value = '';
+    toast.success(response?.data?.message || `${config.label} added successfully.`);
+  } catch (error) {
+    console.error('Add master error:', error);
+    const responseData = error?.response?.data;
+    const validationMessage = Object.values(responseData?.errors || {}).flat()?.[0];
+
+    toast.error(validationMessage || responseData?.message || `Unable to add ${config.label.toLowerCase()}.`);
+  } finally {
+    savingMaster.value = false;
+  }
 };
 
 const {
@@ -799,81 +923,6 @@ const getPatients = async () => {
   } finally {
   }
 };
-const getDesignations = async () => {
-  try {
-    const response = await api.post('/designation/listing', {});
-    const result = response?.data?.data;
-    designations.value = Array.isArray(result) ? result : [];
-  } catch (error) {
-    console.error('Designation Error:', error);
-    toast.error(error?.response?.data?.message || 'Unable to load designations.');
-  }
-};
-
-// Create a designation using the existing admin Axios instance and merge
-// the API response into the master list used by the PrimeVue Select.
-const addNewDesignation = async () => {
-  const name = newDesignation.value.trim();
-
-  if (!name) {
-    toast.error('Please enter service category name.');
-    return;
-  }
-
-  const existingDesignation = designationOptions.value.find(
-    (item) => item.label.toLowerCase() === name.toLowerCase(),
-  );
-
-  if (existingDesignation) {
-    careForm.serviceCategory = existingDesignation.value;
-    validateCareField('serviceCategory');
-    newDesignation.value = '';
-    showAddDesignation.value = false;
-    toast.info('This service category already exists and has been selected.');
-    return;
-  }
-
-  try {
-    savingDesignation.value = true;
-
-    // Confirm this URL matches your Laravel create-designation route.
-    const response = await api.post('/designation/save', { name });
-    const result = response?.data?.data;
-
-    if (!result || result.id == null || !result.name) {
-      toast.error(response?.data?.message || 'The server did not return the created designation.');
-      return;
-    }
-
-    const alreadyAdded = designations.value.some(
-      (item) => String(item.id) === String(result.id),
-    );
-
-    if (!alreadyAdded) {
-      designations.value = [...designations.value, result];
-    }
-
-    careForm.serviceCategory = result.id;
-    validateCareField('serviceCategory');
-
-    newDesignation.value = '';
-    showAddDesignation.value = false;
-    toast.success(response?.data?.message || 'Service category added successfully.');
-  } catch (error) {
-    console.error('Add Designation Error:', error);
-
-    const responseData = error?.response?.data;
-    const validationMessage = Object.values(responseData?.errors || {}).flat()?.[0];
-
-    toast.error(
-      validationMessage ||
-      responseData?.message ||
-      'Unable to add service category.',
-    );
-  } finally {
-    savingDesignation.value = false;
-  }
-};
 const onPage = (event) => {
   first.value = event.first;
   lazyParams.value = {
@@ -951,6 +1000,9 @@ const openAvailableCaregivers = async (patient) => {
 
 const editPatient = async (id) => {
   try {
+    if (!masterOptions.CareType.length || !masterOptions.DutyHour.length || !masterOptions.Designation.length) {
+      await getMasters();
+    }
     const response = await api.post('/patients/view', { id }, { headers: { Accept: 'application/json' } });
     const result = response?.data?.data || {};
     const record = result.patient || {};
@@ -997,12 +1049,12 @@ const editPatient = async (id) => {
 
     if (service) {
       patchCareValue({
-        careType: service.care_type || '',
-        serviceCategory: service.service_category || '',
+        careType: masterId(service.care_type_id ?? service.care_type, masterOptions.CareType),
+        serviceCategory: masterId(service.service_category_id ?? service.service_category, masterOptions.Designation),
         startDate: service.care_start_date ? new Date(service.care_start_date) : '',
         duration: service.duration ?? '',
         durationUnit: service.duration_unit || '',
-        dutyHours: service.duty_hours || '',
+        dutyHours: masterId(service.duty_hour_id ?? service.duty_hours, masterOptions.DutyHour),
         serviceLocation: service.service_location || '',
         locationArea: masterId(service.service_location_area_id ?? service.service_location_area),
         locationCity: service.service_city || '',
@@ -1188,21 +1240,10 @@ const formatDate = (date) => {
     hour12: true,
   });
 };
-const designationOptions = computed(() => {
-  const items = Array.isArray(designations.value) ? designations.value : [];
-
-  return items
-    .filter((item) => item && item.id != null && item.name)
-    .map((item) => ({
-      label: item.name,
-      value: item.id,
-    }));
-});
 onMounted(() => {
   breadcrumbs.value = ['Patient', 'Enrolment'];
   getMasters();
   getPatients();
-  getDesignations();
 });
 </script>
 
@@ -1653,12 +1694,27 @@ onMounted(() => {
                       <div class="col-lg-4 col-md-6">
                         <div class="field-group">
                           <label class="pb-label">Care Type <span>*</span></label>
-                          <CFormSelect
+                          <Select
                             v-model="careForm.careType"
-                            :options="[{ label: 'Select care type', value: '' }, ...PATIENT_DROPDOWNS.careType]"
-                            :class="{ 'is-invalid': isCareInvalid('careType') }"
-                            @update:modelValue="validateCareField('careType')" />
-                          <CFormFeedback invalid>{{ careErrors?.careType?.message }}</CFormFeedback>
+                            :options="masterOptions.CareType"
+                            optionLabel="label"
+                            optionValue="value"
+                            placeholder="Select care type"
+                            class="w-100"
+                            :class="{ 'p-invalid': isCareInvalid('careType') }"
+                            filter
+                            showClear
+                            @change="validateCareField('careType')">
+                            <template #footer>
+                              <div class="select-add-footer">
+                                <CButton color="primary" size="sm" class="w-100" @click="openAddMaster('CareType')">
+                                  <CIcon :icon="cilPlus" class="me-1" />
+                                  Add New Care Type
+                                </CButton>
+                              </div>
+                            </template>
+                          </Select>
+                          <small v-if="careErrors?.careType?.message" class="p-error">{{ careErrors.careType.message }}</small>
                         </div>
                       </div>
 
@@ -1697,48 +1753,55 @@ onMounted(() => {
                       <div class="col-lg-12">
                         <div class="field-group full-field">
                           <label class="pb-label">Duty Hours <span>*</span></label>
-                          <div class="radio-pills">
-                            <label
-                              v-for="hour in PATIENT_DROPDOWNS.dutyHours.map((option) => option.value)"
-                              :key="hour"
-                              :class="{ chosen: careForm.dutyHours === hour }">
-                              <input v-model="careForm.dutyHours" type="radio" :value="hour" />
-                              <span class="custom-radio-span">{{ hour }}</span>
-                            </label>
-                          </div>
-                          <CFormFeedback invalid>{{ careErrors?.dutyHours?.message }}</CFormFeedback>
+                          <Select
+                            v-model="careForm.dutyHours"
+                            :options="masterOptions.DutyHour"
+                            optionLabel="label"
+                            optionValue="value"
+                            placeholder="Select duty hours"
+                            class="w-100"
+                            :class="{ 'p-invalid': isCareInvalid('dutyHours') }"
+                            filter
+                            showClear
+                            @change="validateCareField('dutyHours')">
+                            <template #footer>
+                              <div class="select-add-footer">
+                                <CButton color="primary" size="sm" class="w-100" @click="openAddMaster('DutyHour')">
+                                  <CIcon :icon="cilPlus" class="me-1" />
+                                  Add New Duty Hours
+                                </CButton>
+                              </div>
+                            </template>
+                          </Select>
+                          <small v-if="careErrors?.dutyHours?.message" class="p-error">{{ careErrors.dutyHours.message }}</small>
                         </div>
                       </div>
                       <div class="col-lg-3 col-md-6">
                         <div class="field-group">
-                          <label class="pb-label">Service Category</label>
-
-                          <div class="d-flex gap-2 align-items-start">
-                            <Select
-                              v-model="careForm.serviceCategory"
-                              :options="designationOptions"
-                              optionLabel="label"
-                              optionValue="value"
-                              placeholder="Select service category"
-                              class="w-100"
-                              :class="{ 'p-invalid': isCareInvalid('serviceCategory') }"
-                              filter
-                              showClear
-                              @change="validateCareField('serviceCategory')">
-                              <template #footer>
-                                <div class="select-add-footer">
-                                  <CButton color="primary" size="sm" class="w-100" @click="showAddDesignation = true">
-                                    <CIcon :icon="cilPlus" class="me-1" />
-                                    Add New Service Category
-                                  </CButton>
-                                </div>
-                              </template>
-                            </Select>
-                          </div>
-
-                          <small v-if="careErrors?.serviceCategory?.message" class="p-error">
-                            {{ careErrors.serviceCategory.message }}
-                          </small>
+                          <label class="pb-label">Service Category <span>*</span></label>
+                          <Select
+                            v-model="careForm.serviceCategory"
+                            :options="masterOptions.Designation"
+                            optionLabel="label"
+                            optionValue="value"
+                            placeholder="Select service category"
+                            class="w-100"
+                            :class="{ 'p-invalid': isCareInvalid('serviceCategory') }"
+                            filter
+                            showClear
+                            @change="validateCareField('serviceCategory')">
+                            <template #footer>
+                              <div class="select-add-footer">
+                                <CButton color="primary" size="sm" class="w-100" @click="openAddMaster('Designation')">
+                                  <CIcon :icon="cilPlus" class="me-1" />
+                                  Add New Service Category
+                                </CButton>
+                              </div>
+                            </template>
+                          </Select>
+                          <small v-if="careErrors?.serviceCategory?.message" class="p-error">{{
+                            careErrors.serviceCategory.message
+                          }}</small>
                         </div>
                       </div>
                       <div class="col-lg-3 col-md-6">
@@ -2197,10 +2260,11 @@ onMounted(() => {
                       <div class="review-summary-card-header review-header-green">Service Requirement</div>
                       <div class="review-summary-card-body">
                         <div class="review-value-row">
-                          <span>Care Type</span><strong>{{ careForm.careType || '-' }}</strong>
+                          <span>Care Type</span><strong>{{ masterName(masterOptions.CareType, careForm.careType) }}</strong>
                         </div>
                         <div class="review-value-row">
-                          <span>Service Category</span><strong>{{ careForm.serviceCategory || '-' }}</strong>
+                          <span>Service Category</span
+                          ><strong>{{ masterName(masterOptions.Designation, careForm.serviceCategory) }}</strong>
                         </div>
                         <div class="review-value-row">
                           <span>Start Date</span><strong>{{ formatDate(careForm.startDate) || '-' }}</strong>
@@ -2210,7 +2274,7 @@ onMounted(() => {
                           ><strong>{{ [careForm.duration, careForm.durationUnit].filter(Boolean).join(' ') || '-' }}</strong>
                         </div>
                         <div class="review-value-row">
-                          <span>Duty Hours</span><strong>{{ careForm.dutyHours || '-' }}</strong>
+                          <span>Duty Hours</span><strong>{{ masterName(masterOptions.DutyHour, careForm.dutyHours) }}</strong>
                         </div>
                         <div class="review-value-row">
                           <span>Service Location</span><strong>{{ careForm.serviceLocation || '-' }}</strong>
@@ -2389,15 +2453,15 @@ onMounted(() => {
                     <template #body="{ data }">
                       <div v-if="data.current_service_requirement">
                         <strong>
-                          {{ data.current_service_requirement.care_type || 'N/A' }}
+                          {{ data.current_service_requirement?.care_type_master?.name || 'N/A' }}
                         </strong>
 
                         <small class="d-block text-muted">
-                          {{ data.current_service_requirement.service_category || 'N/A' }}
+                          {{ data.current_service_requirement?.service_category_master?.name || 'N/A' }}
                         </small>
 
                         <small class="d-block text-muted">
-                          {{ data.current_service_requirement.duty_hours || '' }}
+                          {{ data.current_service_requirement?.duty_hours_master?.name || '' }}
                         </small>
 
                         <small v-if="data.service_requirements?.length > 1" class="text-primary">
@@ -2478,43 +2542,29 @@ onMounted(() => {
     </CCol>
   </CRow>
   <Dialog
-    v-model:visible="showAddDesignation"
+    v-model:visible="showAddMaster"
     modal
-    header="Add New Service Category"
+    :header="`Add New ${masterConfig[selectedMasterType]?.label || 'Master'}`"
     :style="{ width: '420px', maxWidth: '95vw' }"
-    :closable="!savingDesignation"
-    :dismissableMask="!savingDesignation"
-  >
+    :closable="!savingMaster"
+    :dismissableMask="!savingMaster">
     <div class="field-group">
-      <label class="pb-label" for="new-service-category">Service Category Name</label>
+      <label class="pb-label" for="new-master-name"> {{ masterConfig[selectedMasterType]?.label || 'Master' }} Name </label>
       <InputText
-        id="new-service-category"
-        v-model="newDesignation"
+        id="new-master-name"
+        v-model="newMasterName"
         class="w-100"
-        placeholder="Enter service category"
+        :placeholder="masterConfig[selectedMasterType]?.placeholder || 'Enter name'"
         maxlength="255"
         autofocus
-        @keyup.enter="addNewDesignation"
-      />
+        @keyup.enter="addNewMaster" />
     </div>
 
     <template #footer>
-      <CButton
-        color="secondary"
-        variant="outline"
-        :disabled="savingDesignation"
-        @click="showAddDesignation = false"
-      >
-        Cancel
-      </CButton>
-
-      <CButton
-        color="primary"
-        :disabled="savingDesignation || !newDesignation.trim()"
-        @click="addNewDesignation"
-      >
-        <CSpinner v-if="savingDesignation" size="sm" class="me-1" />
-        {{ savingDesignation ? 'Saving...' : 'Save Category' }}
+      <CButton color="secondary" variant="outline" :disabled="savingMaster" @click="showAddMaster = false"> Cancel </CButton>
+      <CButton color="primary" :disabled="savingMaster || !newMasterName.trim()" @click="addNewMaster">
+        <CSpinner v-if="savingMaster" size="sm" class="me-1" />
+        {{ savingMaster ? 'Saving...' : 'Save' }}
       </CButton>
     </template>
   </Dialog>
