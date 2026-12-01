@@ -14,7 +14,12 @@ body {
   will-change: auto;
   @include transition(padding .15s);
 }
-
+.header.header-sticky {
+    z-index: 1020 !important; 
+}
+.pori-header-wrapper .pori-profile .nav-link{
+  background: transparent !important;
+}
 .header > .container-fluid,
 .sidebar-header {
   min-height: calc(4rem + 1px); // stylelint-disable-line function-disallowed-list

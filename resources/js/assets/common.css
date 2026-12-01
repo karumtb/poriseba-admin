@@ -102,20 +102,14 @@ body {
 ========================================================= */
 
 .profile-upload-box {
-  display: flex;
-  align-items: center;
-
-  gap: 18px;
-
-  padding: 14px;
-
-  border: 1px solid #e7e9ed;
-
-  border-radius: 12px;
-
-  background: linear-gradient(135deg, #ffffff 0%, #fafaff 100%);
-
-  transition: 0.2s ease;
+    background: linear-gradient(135deg, #f4f4f4 0%, #fff5f9 100%);
+    border: 1px solid #e7e9ed;
+    border-radius: 12px;
+    align-items: center;
+    gap: 18px;
+    padding: 14px;
+    transition: all .2s;
+    display: flex;
 }
 
 .profile-upload-box:hover {
@@ -801,7 +795,7 @@ div.border-bottom {
   padding: 20px 33px 20px;
 }
 .simplebar-content {
-  padding: 15px !important;
+  padding: 3px !important;
 }
 .sidebar-brand-full {
   height: auto;
@@ -4500,7 +4494,9 @@ aside.pori-sidebar {
 }
 
 /* CoreUI navigation wrapper */
-
+.sidebar-header .btn-close{
+  background-color: #fff;
+}
 .pori-sidebar .sidebar-nav {
   padding: 0 !important;
   background: transparent !important;
@@ -4531,9 +4527,9 @@ aside.pori-sidebar {
 /* Icons */
 
 .pori-sidebar .sidebar-nav .nav-icon {
-  width: 22px !important;
-  min-width: 22px !important;
-  height: 22px !important;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
 
   margin-right: 11px !important;
 

@@ -5,8 +5,8 @@ import { sygnet } from '@/assets/brand/sygnet';
 import { AppSidebarNav } from '@/components/AppSidebarNav.js';
 import { useSidebarStore } from '@/stores/sidebar.js';
 
-import { CIcon } from '@coreui/icons-vue';
-import { cilAccountLogout } from '@coreui/icons';
+import { CIcon  } from '@coreui/icons-vue';
+import { cilAccountLogout, cilHeadphones } from '@coreui/icons';
 
 const sidebar = useSidebarStore();
 </script>
@@ -35,7 +35,7 @@ const sidebar = useSidebarStore();
       <!-- Support Card -->
       <div class="pori-sidebar-bottom">
         <div class="pori-support-icon">
-          <i class="fa fa-headphones"></i>
+          <CIcon :icon="cilHeadphones" />
         </div>
 
         <h6>Need assistance?</h6>
