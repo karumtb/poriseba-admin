@@ -427,6 +427,14 @@ onMounted(() => {
                 </template>
               </Column>
 
+              <!-- NAME -->
+
+              <Column header="Phone No" field="phone_number">
+                <template #body="{ data }">
+                  <strong>{{ data.phone_number || '-' }}</strong>
+                </template>
+              </Column>
+
               <!-- GENDER -->
 
               <Column header="Gender" field="gender">
@@ -540,6 +548,12 @@ onMounted(() => {
           <label class="text-medium-emphasis small">Name</label>
           <div class="fw-semibold">
             {{ viewData.name || '-' }}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="text-medium-emphasis small">Phone No</label>
+          <div class="fw-semibold">
+            {{ viewData.phone_number || '-' }}
           </div>
         </div>
 

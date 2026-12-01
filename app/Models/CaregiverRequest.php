@@ -15,7 +15,7 @@ class CaregiverRequest extends Model
     public static $snakeAttributes = false;
     protected $fillable = [
         'name',
-
+        'phone_number',
         // Service Requirement
         'primary_medical_condition',
         'gender',

@@ -97,6 +97,7 @@ class CaregiverRequestController extends Controller
                 $patient = Patient::create([
                     'patient_name' => $caregiverRequest->name,
                     'primary_diagnosis' => $caregiverRequest->primary_medical_condition,
+                    'phone_number' => $caregiverRequest->phone_number,
                     'gender' => $caregiverRequest->gender,
                 ]);
 
