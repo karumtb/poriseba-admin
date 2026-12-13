@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted, watch, reactive, nextTick } from 'vue';
+import { useAuthStore } from '@/stores/auth';
+
 import { useRoute, useRouter } from 'vue-router';
+
 import Select from 'primevue/select';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
@@ -20,6 +23,7 @@ import api from '@/services/adminAxios';
 const toast = useToast();
 import moment from 'moment';
 import { loadingStore } from '@/services/loading';
+import PatientAssignmentHistory from './PatientAssignmentHistory.vue';
 import {
   cilPeople,
   cilHeart,
@@ -43,10 +47,13 @@ import {
   cilLayers,
   cilInfo,
   cilCheck,
+  cilEyedropper,
 } from '@coreui/icons';
 import { useBreadcrumb } from '@/services/useBreadcrumb';
 const { breadcrumbs } = useBreadcrumb();
 import '@coreui/coreui-pro/dist/css/coreui.css';
+const router = useRouter();
+const authStore = useAuthStore();
 
 // Optional record supplied by the parent when opening this component in edit mode.
 const props = defineProps({
@@ -96,8 +103,6 @@ const masterConfig = {
     placeholder: 'Enter service category',
   },
 };
-const route = useRoute();
-const router = useRouter();
 const patients = ref([]);
 const activeSidebar = ref('Patient Management');
 const activeSubmenu = ref('Patient Onboarding');
@@ -980,22 +985,18 @@ const resetPatientForm = () => {
     if (input) input.value = '';
   });
 };
-const openAvailableCaregivers = async (patient) => {
-  if (!patient?.patient_code) {
-    toast.error('Patient code not found.');
+// Patient assignment history modal
+const showAssignmentHistory = ref(false);
+const selectedPatientId = ref(null);
+
+const openAssignmentHistory = (patient) => {
+  if (!patient?.id) {
+    toast.error('Patient ID not found.');
     return;
   }
 
-  try {
-    await router.push({
-      name: 'CaregiverAssignment',
-      params: {
-        patient_code: patient.patient_code,
-      },
-    });
-  } catch (error) {
-    console.error('Caregiver navigation error:', error);
-  }
+  selectedPatientId.value = patient.id;
+  showAssignmentHistory.value = true;
 };
 
 const editPatient = async (id) => {
@@ -1130,7 +1131,23 @@ const onAgreementChange = (event) => {
   const file = event.target.files?.[0];
   if (file) agreementFile.value = file;
 };
+const openAvailableCaregivers = async (patient) => {
+  if (!patient?.patient_code) {
+    toast.error('Patient code not found.');
+    return;
+  }
 
+  try {
+    await router.push({
+      name: 'CaregiverAssignment',
+      params: {
+        patient_code: patient.patient_code,
+      },
+    });
+  } catch (error) {
+    console.error('Caregiver navigation error:', error);
+  }
+};
 const viewAgreement = () => {
   if (!agreementFile.value) {
     toast.error('No agreement uploaded yet. Choose a file to preview it.');
@@ -2509,19 +2526,34 @@ onMounted(() => {
                     </template>
                   </Column>
 
-                  <!-- Actions -->
-                  <Column header="Action" style="min-width: 110px">
+                  <!-- Actions: View Assignment History, Caregiver Assignment, Edit Patient -->
+                  <Column header="Action" style="min-width: 145px">
                     <template #body="{ data }">
+                      <!-- View: opens PatientAssignmentHistory.vue in a modal -->
                       <CButton
                         color="info"
                         variant="outline"
                         size="sm"
                         class="me-2 mb-1"
-                        title="View Patient"
+                        title="View Assignment History"
+                        @click="openAssignmentHistory(data)"
+                        v-if="authStore.user?.role === 'admin'">
+                        <CIcon :icon="cilLowVision" />
+                      </CButton>
+
+                      <!-- Caregiver assignment -->
+                      <CButton
+                        v-if="authStore.user?.role === 'admin'"
+                        color="info"
+                        variant="outline"
+                        size="sm"
+                        class="me-2 mb-1"
+                        title="Assign Caregiver"
                         @click="openAvailableCaregivers(data)">
                         <CIcon :icon="cilUser" />
                       </CButton>
 
+                      <!-- Edit patient -->
                       <CButton
                         color="warning"
                         variant="outline"
@@ -2567,5 +2599,17 @@ onMounted(() => {
         {{ savingMaster ? 'Saving...' : 'Save' }}
       </CButton>
     </template>
+  </Dialog>
+
+  <!-- Patient Assignment History Modal -->
+  <Dialog
+    v-model:visible="showAssignmentHistory"
+    modal
+    header="Patient Assignment History"
+    :style="{ width: '1200px', maxWidth: '96vw' }"
+    :breakpoints="{ '1199px': '95vw', '575px': '98vw' }"
+    :dismissableMask="true"
+    :maximizable="true">
+    <PatientAssignmentHistory v-if="showAssignmentHistory && selectedPatientId" :patient-id="selectedPatientId" />
   </Dialog>
 </template>

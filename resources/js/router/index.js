@@ -46,6 +46,11 @@ const routes = [
         component: () => import('@/views/user/Vendor.vue'),
       },
       {
+        path: 'user/staff',
+        name: 'Staff',
+        component: () => import('@/views/user/Vendor.vue'),
+      },
+      {
         path: 'enrolment',
         name: 'Enrolment',
         component: () => import('@/views/user/Enrolment.vue'),

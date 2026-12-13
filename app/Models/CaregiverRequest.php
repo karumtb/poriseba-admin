@@ -26,6 +26,7 @@ class CaregiverRequest extends Model
         'area_id',
         'budget_range',
         'additional_detail',
+        'preferred_pincode'
 
     ];
     public function care_type()

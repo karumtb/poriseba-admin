@@ -209,6 +209,10 @@ class EnrolmentController extends Controller
                 'required',
                 'string',
             ],
+            'pincode_areas' => [
+                'required',
+                'string',
+            ],
             'placement_start' => [
                 'nullable',
                 'date',
@@ -322,7 +326,8 @@ class EnrolmentController extends Controller
             'gender',
             'religion_id',
             'language_id',
-            'area_id'
+            'area_id',
+            'pincode_areas'
         ]);
 
         // Always use the authenticated/validated vendor

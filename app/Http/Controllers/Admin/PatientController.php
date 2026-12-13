@@ -779,6 +779,7 @@ class PatientController extends Controller
         // Only active caregivers
         $query->where('status', 'A');
         $query->where('is_engaged', 0);
+        $query->whereRaw('FIND_IN_SET(?, pincode_areas)', [$patient->pin_code]);
         /*
     |--------------------------------------------------------------------------
     | Vendor Restriction
@@ -1304,5 +1305,72 @@ class PatientController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : null,
             ], 500);
         }
+    }
+
+
+    public function currentServiceDetail(Request $request)
+    {
+        $request->validate([
+            'patient_id' => ['required', 'integer', 'exists:patients,id'],
+            'page'       => ['nullable', 'integer', 'min:1'],
+            'per_page'   => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        // Patient with current and previous service requirements
+        $patient = Patient::with([
+            'currentServiceRequirement.careTypeMaster',
+            'currentServiceRequirement.dutyHoursMaster',
+            'currentServiceRequirement.preferred_religion',
+            'currentServiceRequirement.preferred_area',
+            'currentServiceRequirement.preferred_language',
+            'currentServiceRequirement.serviceCategoryMaster',
+
+            'serviceRequirements.careTypeMaster',
+            'serviceRequirements.dutyHoursMaster',
+            'serviceRequirements.preferred_religion',
+            'serviceRequirements.preferred_area',
+            'serviceRequirements.preferred_language',
+            'serviceRequirements.serviceCategoryMaster',
+        ])->findOrFail($request->patient_id);
+
+        // Fallback to the latest requirement if current_service_requirement_id is empty
+        $currentRequirement = $patient->currentServiceRequirement
+            ?? $patient->serviceRequirements->sortByDesc('id')->first();
+
+        // All caregiver assignments with caregiver and service information
+        $assignments = PatientCaregiver::with([
+            'caregiver.designation',
+
+            'serviceRequirement.careTypeMaster',
+            'serviceRequirement.dutyHoursMaster',
+            'serviceRequirement.preferred_religion',
+            'serviceRequirement.preferred_area',
+            'serviceRequirement.preferred_language',
+            'serviceRequirement.serviceCategoryMaster',
+        ])
+            ->where('patient_id', $patient->id)
+            ->latest('assigned_date')
+            ->paginate($request->input('per_page', 10));
+
+        // Most recent assignment, exposed separately as current caregiver information
+        $currentCaregiver = PatientCaregiver::with([
+            'caregiver.designation',
+            'serviceRequirement',
+        ])
+            ->where('patient_id', $patient->id)
+            ->latest('assigned_date')
+            ->first();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Assignment history fetched successfully.',
+            'data' => [
+                'patient' => $patient,
+                'current_service_requirement' => $currentRequirement,
+                'current_caregiver' => $currentCaregiver,
+                'total_assignments' => $assignments->total(),
+                'assignments' => $assignments,
+            ],
+        ]);
     }
 }

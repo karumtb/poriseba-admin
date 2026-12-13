@@ -12,7 +12,14 @@ import {
 } from '@coreui/icons';
 
 export default function getNav(user) {
+  const role = user?.role?.toLowerCase();
+
+  const isAdmin = role === 'admin';
+
+  const canViewRequests = ['admin', 'hospital', 'hiring_agency'].includes(role);
+
   return [
+    // Dashboard - All users
     {
       component: 'CNavItem',
       name: 'Dashboard',
@@ -20,7 +27,7 @@ export default function getNav(user) {
       icon: cilSpeedometer,
     },
 
-    // Patient Management
+    // Patient Management - All users
     {
       component: 'CNavItem',
       name: 'Patient Management',
@@ -35,7 +42,8 @@ export default function getNav(user) {
       ],
     },
 
-    ...(user?.role === 'admin'
+    // User Management - Admin Only
+    ...(isAdmin
       ? [
           {
             component: 'CNavGroup',
@@ -54,32 +62,51 @@ export default function getNav(user) {
                 to: '/user/hospital',
                 icon: cilBriefcase,
               },
+              {
+                component: 'CNavItem',
+                name: 'Staff',
+                to: '/user/staff',
+                icon: cilUser,
+              },
             ],
           },
         ]
       : []),
 
-    {
-      component: 'CNavItem',
-      name: 'Manpower',
-      to: '/enrolment',
-      icon: cilClipboard,
-    },
-    {
-      component: 'CNavItem',
-      name: 'Caregiver Request',
-      to: '/caregiver-request',
-      icon: cilClipboard,
-    },
-
-    ...(user?.role === 'admin'
+    // Manpower - Admin Only
+    ...(isAdmin
       ? [
+          {
+            component: 'CNavItem',
+            name: 'Manpower',
+            to: '/enrolment',
+            icon: cilClipboard,
+          },
+        ]
+      : []),
+
+    // Caregiver Request and Placement Request
+    // Admin, Hospital and Hiring Agency
+    ...(canViewRequests
+      ? [
+          {
+            component: 'CNavItem',
+            name: 'Caregiver Request',
+            to: '/caregiver-request',
+            icon: cilClipboard,
+          },
           {
             component: 'CNavItem',
             name: 'Placement Request',
             to: '/placement-request',
             icon: cilLibraryAdd,
           },
+        ]
+      : []),
+
+    // Subscription Plan - Admin Only
+    ...(isAdmin
+      ? [
           {
             component: 'CNavItem',
             name: 'Subscription Plan',
@@ -89,6 +116,7 @@ export default function getNav(user) {
         ]
       : []),
 
+    // Settings - All users
     {
       component: 'CNavItem',
       name: 'Setting',

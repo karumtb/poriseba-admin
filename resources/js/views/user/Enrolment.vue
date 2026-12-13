@@ -31,6 +31,7 @@ import {
   CForm,
   CFormLabel,
   CFormInput,
+  CFormTextarea,
   CFormFeedback,
   CButton,
   CSpinner,
@@ -128,7 +129,7 @@ const steps = [
 // Fields are validated step-by-step. Optional fields are intentionally excluded.
 const requiredFieldsByStep = {
   1: ['first_name', 'last_name', 'gender', 'email', 'phone'],
-  2: ['address', 'city', 'state', 'pin_code'],
+  2: ['address', 'city', 'state', 'pin_code', 'pincode_areas'],
   3: [...(authStore.user?.role === 'admin' ? ['vendor_id'] : []), 'highest_qualification', 'designation'],
   4: [], // Document uploads are checked separately below.
   5: [],
@@ -339,6 +340,11 @@ const { form, errors, validate, validateField, isInvalid, reset, patchValue } = 
       required: 'Pin is required',
       pattern: 'Pin must be 6 digits',
     },
+  },
+  pincode_areas: {
+    default: null,
+    required: true,
+    message: 'Service Area Pincode',
   },
 
   highest_qualification: {
@@ -766,7 +772,7 @@ const saveEnrolment = async (event) => {
 
     const stepFields = [
       ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'email', 'phone', 'alternate_phone'],
-      ['address', 'city', 'district', 'state', 'pin_code', 'area_id'],
+      ['address', 'city', 'district', 'state', 'pin_code', 'area_id', 'pincode_areas'],
       [
         'vendor_id',
         'religion_id',
@@ -1338,19 +1344,19 @@ const toogleStatus = async (id = null) => {
                     </CCol>
                     <!-- Area -->
                     <CCol md="6" class="mb-3">
-                      <CFormLabel>Area</CFormLabel>
-                      <select
-                        v-model="form.area_id"
+                      <CFormLabel>Service Area Pincodes <span class="required-mark">*</span></CFormLabel>
+                      <CFormTextarea
+                        v-model.trim="form.pincode_areas"
                         class="form-control"
-                        :class="{ 'is-invalid': submitted && isInvalid('area_id') }"
-                        @change="validateField('area_id')">
-                        <option :value="null">Select Area</option>
-                        <option v-for="item in areas" :key="item.id" :value="item.id">
-                          {{ item.name }}
-                        </option>
-                      </select>
+                        rows="3"
+                        placeholder="Enter service area pincodes separated by commas (e.g. 736146, 736165, 736182)"
+                        :class="{
+                          'is-invalid': submitted && isInvalid('pincode_areas'),
+                        }"
+                        @input="validateField('pincode_areas')"
+                      />
                       <CFormFeedback invalid>
-                        {{ errors?.area_id?.message }}
+                        {{ errors?.pincode_areas?.message }}
                       </CFormFeedback>
                     </CCol>
 
@@ -1924,6 +1930,9 @@ const toogleStatus = async (id = null) => {
                         </div>
                         <div class="review-value-row">
                           <span>PIN Code</span><strong>{{ form.pin_code || '-' }}</strong>
+                        </div>
+                        <div class="review-value-row">
+                          <span>Service Area Pincodes</span><strong>{{ form.pincode_areas || '-' }}</strong>
                         </div>
                       </div>
                     </div>

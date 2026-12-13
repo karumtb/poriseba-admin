@@ -78,6 +78,7 @@
           <InfoRow label="District" :value="candidate.district" />
           <InfoRow label="State" :value="candidate.state" />
           <InfoRow label="PIN" :value="candidate.pin_code" />
+          <InfoRow label="Service Area Pincodes" :value="listText(candidate.pincode_areas)" />
           <InfoRow label="Preferred Service City" :value="candidate.preferred_service_city || candidate.city" />
           <InfoRow label="Preferred Areas" :value="listText(candidate.preferred_locations)" />
         </article>

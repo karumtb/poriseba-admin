@@ -78,6 +78,7 @@ class Enrolment extends Model
         'verification_remark',
 
         'profile_type',
+        'pincode_areas'
     ];
     public function vendor()
     {

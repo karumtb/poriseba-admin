@@ -1,19 +1,13 @@
 <script setup>
-import { ref, reactive, onMounted, computed, nextTick,watch } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
+
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import Tag from 'primevue/tag';
-import { FilterMatchMode } from '@primevue/core/api';
-import Select from 'primevue/select';
+
+import { CRow, CCol, CCard, CCardHeader, CCardBody, CForm, CFormLabel, CFormFeedback, CButton, CSpinner, CFormSwitch } from '@coreui/vue';
+
 import { CPasswordInput } from '@coreui/vue-pro';
 import '@coreui/coreui-pro/dist/css/coreui.css';
-import api from '@/services/adminAxios';
-import { loadingStore } from '@/services/loading';
-import { useBreadcrumb } from '@/services/useBreadcrumb';
-import { allowDecimal } from '@/utils/input';
-const { breadcrumbs } = useBreadcrumb();
-
-import { CRow, CCol, CCard, CCardHeader, CCardBody, CForm, CFormLabel, CFormInput, CFormFeedback, CButton, CSpinner } from '@coreui/vue';
 
 import CIcon from '@coreui/icons-vue';
 
@@ -21,45 +15,55 @@ import { cilPencil, cilTrash, cilPlus, cilSave, cilX, cilSearch, cilReload } fro
 
 import Swal from 'sweetalert2';
 import { useToast } from 'vue-toastification';
-import { useRoute } from 'vue-router'
-const toast = useToast();
+import { useRoute } from 'vue-router';
 
-/*
-|--------------------------------------------------------------------------
-| State
-|--------------------------------------------------------------------------
-*/
+import api from '@/services/adminAxios';
+import { loadingStore } from '@/services/loading';
+import { useBreadcrumb } from '@/services/useBreadcrumb';
+
+// --------------------------------------------------
+// INITIALIZATION
+// --------------------------------------------------
+
+const toast = useToast();
+const route = useRoute();
+
+const { breadcrumbs } = useBreadcrumb();
+
+// --------------------------------------------------
+// STATE
+// --------------------------------------------------
 
 const vendors = ref([]);
-
-const loading = computed(() => loadingStore.loading);
+const totalRecords = ref(0);
 
 const btnLoading = ref(false);
-
 const submitted = ref(false);
-
 const validated = ref(false);
 
 const editMode = ref(false);
-
 const editingId = ref(null);
-
-const billings = ref([]);
-
-const totalRecords = ref(0);
 
 const formSection = ref(null);
 
 const role = ref(null);
 
-const route = useRoute();
+// --------------------------------------------------
+// DYNAMIC ROLE LABEL
+// --------------------------------------------------
 
+const roleLabel = computed(() => {
+  const labels = {
+    Hospital: 'Hiring Organization',
+    Staff: 'Staff',
+  };
 
-/*
-|--------------------------------------------------------------------------
-| Form
-|--------------------------------------------------------------------------
-*/
+  return labels[role.value] || 'Institute';
+});
+
+// --------------------------------------------------
+// FORM
+// --------------------------------------------------
 
 const form = reactive({
   id: null,
@@ -67,20 +71,19 @@ const form = reactive({
   phone: null,
   email: null,
   password: null,
-  role:role
 });
 
-/*
-|--------------------------------------------------------------------------
-| Get Vendor Data
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// FILTERS
+// --------------------------------------------------
 
 const defaultFilters = {
   keyword: null,
 };
 
-const filters = reactive({ ...defaultFilters });
+const filters = reactive({
+  ...defaultFilters,
+});
 
 const lazyParams = ref({
   first: 0,
@@ -88,30 +91,45 @@ const lazyParams = ref({
   page: 0,
 });
 
+// --------------------------------------------------
+// LOADING
+// --------------------------------------------------
+
+const loading = computed(() => loadingStore.loading);
+
+// --------------------------------------------------
+// GET VENDOR DATA
+// --------------------------------------------------
+
 const getVendors = async () => {
+  if (!role.value) return;
+
   try {
     const page = lazyParams.value.page + 1;
 
     const response = await api.post('/vendor/listing', {
-    page: page,
-    per_page: lazyParams.value.rows,
-    ...filters, // Spreads all properties of filters directly into this payload object
-    role: role.value.toLowerCase(), // Adds or overrides the role property
+      page: page,
+      per_page: lazyParams.value.rows,
+      ...filters,
+      role: role.value.toLowerCase(),
     });
 
-
     const result = response.data.data;
-    vendors.value = result.data;
 
-    totalRecords.value = result.total;
+    vendors.value = result.data || [];
+    totalRecords.value = result.total || 0;
   } catch (error) {
     console.error('Vendor Error:', error);
-  } finally {
+
+    toast.error(error.response?.data?.message || 'Unable to load records.');
   }
 };
 
+// --------------------------------------------------
+// PAGINATION
+// --------------------------------------------------
+
 const onPage = (event) => {
-  first.value = event.first;
   lazyParams.value = {
     first: event.first,
     rows: event.rows,
@@ -120,22 +138,34 @@ const onPage = (event) => {
 
   getVendors();
 };
+
+// --------------------------------------------------
+// SEARCH
+// --------------------------------------------------
+
 const searchFilters = () => {
   lazyParams.value.page = 0;
+  lazyParams.value.first = 0;
+
   getVendors();
 };
+
+// --------------------------------------------------
+// RESET FILTERS
+// --------------------------------------------------
 
 const resetFilters = () => {
-  lazyParams.value.page = 0;
   Object.assign(filters, defaultFilters);
+
+  lazyParams.value.page = 0;
+  lazyParams.value.first = 0;
+
   getVendors();
 };
 
-/*
-|--------------------------------------------------------------------------
-| Reset Form
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// RESET FORM
+// --------------------------------------------------
 
 const resetForm = () => {
   Object.assign(form, {
@@ -147,48 +177,80 @@ const resetForm = () => {
   });
 
   editingId.value = null;
-
   editMode.value = false;
 
+  submitted.value = false;
   validated.value = false;
 };
 
-/*
-|--------------------------------------------------------------------------
-| Add New
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// ADD NEW
+// --------------------------------------------------
 
 const addNew = () => {
   resetForm();
-  formSection.value?.$el?.scrollIntoView({ behavior: 'smooth' });
 
+  formSection.value?.$el?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start',
+  });
 };
 
-/*
-|--------------------------------------------------------------------------
-| Edit
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// EDIT
+// --------------------------------------------------
 
 const editVendor = (item) => {
-  Object.assign(form, item);
+  Object.assign(form, {
+    id: item.id,
+    name: item.name,
+    phone: item.phone,
+    email: item.email,
+    password: null,
+  });
 
   editingId.value = item.id;
 
   editMode.value = true;
-
   validated.value = false;
+  submitted.value = false;
 
-  formSection.value?.$el?.scrollIntoView({ behavior: 'smooth' });
-
+  formSection.value?.$el?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start',
+  });
 };
 
-/*
-|--------------------------------------------------------------------------
-| Save
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// VALIDATION
+// --------------------------------------------------
+
+const isValidEmail = (email) => {
+  if (!email) return false;
+
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
+const isValidPhone = (phone) => {
+  return /^\d{10}$/.test(phone || '');
+};
+
+const isStrongPassword = (password) => {
+  if (!password || password.length < 8) {
+    return false;
+  }
+
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSpecial = /[^A-Za-z0-9]/.test(password);
+
+  return hasUppercase && hasLowercase && hasNumber && hasSpecial;
+};
+
+// --------------------------------------------------
+// SAVE
+// --------------------------------------------------
 
 const saveMaster = async (event) => {
   submitted.value = true;
@@ -197,14 +259,16 @@ const saveMaster = async (event) => {
 
   if (!formElement.checkValidity()) {
     event.preventDefault();
-
     event.stopPropagation();
 
-    // Wait for Vue to update the DOM with the '.is-invalid' class
     nextTick(() => {
       const firstErrorEl = formElement.querySelector('.is-invalid, :invalid');
+
       if (firstErrorEl) {
-        firstErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstErrorEl.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
       }
     });
 
@@ -212,14 +276,13 @@ const saveMaster = async (event) => {
   }
 
   validated.value = true;
-
   btnLoading.value = true;
 
   try {
     const response = await api.post('/vendor/save', {
-      ...form, role:role.value.toLowerCase(),
+      ...form,
+      role: role.value.toLowerCase(),
     });
-    submitted.value = false;
 
     if (response.data.status) {
       toast.success(response.data.message || 'Saved successfully.');
@@ -239,29 +302,20 @@ const saveMaster = async (event) => {
   }
 };
 
-/*
-|--------------------------------------------------------------------------
-| Delete
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// DELETE
+// --------------------------------------------------
 
 const deleteVendor = (id) => {
   Swal.fire({
     title: 'Are you sure?',
-
     text: 'You will not be able to recover this record!',
-
     icon: 'warning',
-
     showCancelButton: true,
-
     confirmButtonText: 'Yes, delete it!',
-
     cancelButtonText: 'Cancel',
   }).then(async (result) => {
-    if (!result.isConfirmed) {
-      return;
-    }
+    if (!result.isConfirmed) return;
 
     try {
       const response = await api.post('/vendor/remove', {
@@ -287,85 +341,12 @@ const deleteVendor = (id) => {
   });
 };
 
-/*
-|--------------------------------------------------------------------------
-| Mounted
-|--------------------------------------------------------------------------
-*/
+// --------------------------------------------------
+// FORMAT DATE
+// --------------------------------------------------
 
-const validatePassword = () => {
-  // Access the underlying native input element
-  const nativeInput = passwordInput.value?.$el?.querySelector('input') || passwordInput.value?.$el;
-
-  if (!nativeInput) return;
-
-  // Check your custom strong password logic
-  if (form.value.id === null && !isStrongPassword(form.value.password)) {
-    // Setting a string triggers native invalid state and prevents form submission
-    nativeInput.setCustomValidity("Invalid password structure.");
-  } else {
-    // Empty string clears the native validation error immediately
-    nativeInput.setCustomValidity("");
-  }
-};
-
-onMounted(() => {
-//   breadcrumbs.value = ['Vendor'];
-//   getVendors();
-});
-// 1. Automatically updates based on the current route name or path
-
-
-// 2. Watch the route path to re-fetch the API data whenever switching routes
-watch(
-    () => route.name,
-    (newRoute) => {
-        role.value = newRoute;
-
-        breadcrumbs.value = ['User', newRoute=='Hospital'?'Hiring Organization':'Instititute']
-
-        getVendors()
-    },
-    {
-        immediate: true,
-    }
-)
-/*
-|--------------------------------------------------------------------------
-| Validation
-|--------------------------------------------------------------------------
-*/
-const isValidEmail = (email) => {
-  if (!email) return false;
-
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-};
-
-const isValidPhone = (phone) => {
-  return /^\d{10}$/.test(phone);
-};
-
-const isStrongPassword = (password) => {
-  if (!password || password.length < 8) {
-    return false;
-  }
-
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasLowercase = /[a-z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasSpecial = /[^A-Za-z0-9]/.test(password);
-
-  return hasUppercase && hasLowercase && hasNumber && hasSpecial;
-};
-/*
-|--------------------------------------------------------------------------
-| Date Transformation
-|--------------------------------------------------------------------------
-*/
 const formatDate = (date) => {
-  if (!date) {
-    return '-';
-  }
+  if (!date) return '-';
 
   const formattedDate = new Date(date.replace(' ', 'T'));
 
@@ -378,37 +359,78 @@ const formatDate = (date) => {
     hour12: true,
   });
 };
-/*
-|--------------------------------------------------------------------------
-| Toogle Status
-|--------------------------------------------------------------------------
-*/
-const toogleStatus=async (id=null)=>{
-try {
-      const response = await api.post('/vendor/status/toggle', {id: id});
-      if (response.data.status) {
-        toast.success(response.data.message);
 
-      }
+// --------------------------------------------------
+// TOGGLE STATUS
+// --------------------------------------------------
+
+const toogleStatus = async (id = null) => {
+  try {
+    const response = await api.post('/vendor/status/toggle', {
+      id: id,
+    });
+
+    if (response.data.status) {
+      toast.success(response.data.message);
+
+      await getVendors();
     }
-    catch (error) {
-      console.error(error);
-      toast.error(error.response?.data?.message || 'Unable to delete data.');
-    }
-}
+  } catch (error) {
+    console.error(error);
+
+    toast.error(error.response?.data?.message || 'Unable to update status.');
+  }
+};
+
+// --------------------------------------------------
+// DYNAMIC ROUTE WATCHER
+// --------------------------------------------------
+
+watch(
+  () => route.name,
+  (newRoute) => {
+    if (!newRoute) return;
+
+    // Store original route name for API
+    role.value = String(newRoute);
+
+    // Update global breadcrumb dynamically
+    breadcrumbs.value = ['User', roleLabel.value];
+
+    // Reset pagination and filters when route changes
+    lazyParams.value = {
+      first: 0,
+      rows: 10,
+      page: 0,
+    };
+
+    Object.assign(filters, defaultFilters);
+
+    // Reset form
+    resetForm();
+
+    // Fetch records
+    getVendors();
+  },
+  {
+    immediate: true,
+  }
+);
 </script>
 
 <template>
   <CRow>
-   <!-- ====================================================== -->
+    <!-- ================================================== -->
     <!-- LISTING -->
-    <!-- ====================================================== -->
+    <!-- ================================================== -->
 
     <CCol :lg="12" :md="12" :sm="12">
       <CCard class="mb-4">
         <CCardHeader>
           <div class="d-flex justify-content-between align-items-center">
-            <strong> {{  role=='Hospital'?'Hiring Organization':'Instititute' }} Lists </strong>
+            <!-- DYNAMIC LIST TITLE -->
+
+            <strong> {{ roleLabel }} Lists </strong>
 
             <CButton color="primary" @click="addNew">
               <CIcon :icon="cilPlus" class="me-1" />
@@ -420,36 +442,46 @@ try {
 
         <CCardBody>
           <div class="card">
+            <!-- SEARCH FILTER -->
+
             <CCard class="border-0 shadow-sm mb-4">
               <CCardBody class="py-4">
                 <div class="row g-3 align-items-end">
-                  <!-- Acknowledgement -->
                   <div class="col-lg-8 col-md-6">
                     <label class="form-label fw-semibold text-secondary mb-2"> Keyword </label>
 
-                    <input type="text" class="form-control" v-model.trim="filters.keyword" placeholder="Filter By Name or Email Or Phone No" size="lg" />
+                    <input
+                      type="text"
+                      class="form-control"
+                      v-model.trim="filters.keyword"
+                      placeholder="Filter By Name or Email Or Phone No" />
                   </div>
 
-                  <!-- Registration Type -->
+                  <!-- SEARCH -->
 
-                  <!-- Search -->
                   <div class="col-lg-2 col-md-6">
                     <CButton color="primary" class="w-100 py-2" @click="searchFilters">
                       <CIcon :icon="cilSearch" class="me-2" />
+
                       Search
                     </CButton>
                   </div>
 
-                  <!-- Reset -->
+                  <!-- RESET -->
+
                   <div class="col-lg-2 col-md-6">
                     <CButton color="light" class="w-100 py-2 border" @click="resetFilters">
                       <CIcon :icon="cilReload" class="me-2" />
+
                       Reset
                     </CButton>
                   </div>
                 </div>
               </CCardBody>
             </CCard>
+
+            <!-- DATA TABLE -->
+
             <DataTable
               :value="vendors"
               lazy
@@ -471,6 +503,8 @@ try {
                 <div class="text-center py-4">Loading records...</div>
               </template>
 
+              <!-- SERIAL NUMBER -->
+
               <Column header="#">
                 <template #body="{ index }">
                   {{ lazyParams.first + index + 1 }}
@@ -478,18 +512,33 @@ try {
               </Column>
 
               <Column header="Name" field="name" />
+
               <Column header="Email" field="email" />
+
               <Column header="Phone" field="phone" />
+
+              <!-- STATUS -->
+
               <Column header="Status">
-              <template #body="{ data }">
-                  <CFormSwitch style="cursor: pointer;" id="formSwitchCheckChecked{{ data.id }}" label=""  :checked="data.status === 'A'" @click="toogleStatus(data.id)"  />
-              </template>
+                <template #body="{ data }">
+                  <CFormSwitch
+                    style="cursor: pointer"
+                    :id="`formSwitchCheckChecked${data.id}`"
+                    label=""
+                    :checked="data.status === 'A'"
+                    @change="toogleStatus(data.id)" />
+                </template>
               </Column>
+
+              <!-- UPDATED AT -->
+
               <Column header="Updated At">
                 <template #body="{ data }">
                   {{ formatDate(data.updated_at) || 'N/A' }}
                 </template>
               </Column>
+
+              <!-- ACTION -->
 
               <Column header="Action">
                 <template #body="{ data }">
@@ -507,16 +556,19 @@ try {
         </CCardBody>
       </CCard>
     </CCol>
-    <!-- ====================================================== -->
-    <!-- FORM -->
-    <!-- ====================================================== -->
+
+    <!-- ================================================== -->
+    <!-- ADD / EDIT FORM -->
+    <!-- ================================================== -->
 
     <CCol :lg="12" :md="12" :sm="12" ref="formSection">
       <CCard class="mb-4">
         <CCardHeader>
           <div class="d-flex justify-content-between align-items-center">
+            <!-- DYNAMIC FORM TITLE -->
+
             <strong>
-              {{ editMode ? `Edit ${ role=='Hospital'?'Hiring Organization':'Instititute' }` : `Add ${ role=='Hospital'?'Hiring Organization':'Instititute' }` }}
+              {{ editMode ? `Edit ${roleLabel}` : `Add ${roleLabel}` }}
             </strong>
 
             <CButton v-if="editMode" color="secondary" variant="outline" size="sm" @click="addNew">
@@ -529,21 +581,26 @@ try {
 
         <CCardBody>
           <CForm class="row g-3 needs-validation" novalidate :validated="validated" @submit.prevent="saveMaster">
-            <!-- Name -->
-
             <CCol :md="12">
-              <!-- Name -->
+              <!-- NAME -->
+
               <CFormLabel>Name</CFormLabel>
+
               <input
                 v-model.trim="form.name"
                 type="text"
                 required
                 class="form-control"
-                :class="{ 'is-invalid': submitted && !form.name }" />
+                :class="{
+                  'is-invalid': submitted && !form.name,
+                }" />
+
               <CFormFeedback invalid> Name is required. </CFormFeedback>
 
-              <!-- Email -->
+              <!-- EMAIL -->
+
               <CFormLabel>Email</CFormLabel>
+
               <input
                 v-model.trim="form.email"
                 type="email"
@@ -552,10 +609,13 @@ try {
                 :class="{
                   'is-invalid': submitted && !isValidEmail(form.email),
                 }" />
+
               <CFormFeedback invalid> Please enter a valid email address. </CFormFeedback>
 
-              <!-- Phone -->
+              <!-- PHONE -->
+
               <CFormLabel>Phone No</CFormLabel>
+
               <input
                 v-model.trim="form.phone"
                 type="text"
@@ -568,44 +628,55 @@ try {
                   'is-invalid': submitted && !isValidPhone(form.phone),
                 }"
                 @input="form.phone = form.phone.replace(/\D/g, '')" />
+
               <CFormFeedback invalid> Phone No must be exactly 10 digits. </CFormFeedback>
 
-              <!-- Password -->
+              <!-- PASSWORD -->
+
               <CFormLabel>Password</CFormLabel>
+
               <CPasswordInput
                 v-model.trim="form.password"
                 type="password"
                 :required="form.id === null"
                 minlength="8"
                 class="form-control"
-                @input="validatePassword"
                 :class="{
-                  'is-invalid': submitted && form.id === null && !isStrongPassword(form.password),
+                  'is-invalid': submitted && (form.id === null || form.password) && !isStrongPassword(form.password),
                 }" />
-               <CFormFeedback
-                v-if="submitted && form.id === null && !isStrongPassword(form.password)"
-                invalid
-                >
-                Password must be at least 8 characters and contain uppercase, lowercase, number and special character.
-                </CFormFeedback>
 
-              <!-- Password Requirements -->
+              <CFormFeedback invalid>
+                Password must be at least 8 characters and contain uppercase, lowercase, number and special character.
+              </CFormFeedback>
+
+              <!-- PASSWORD REQUIREMENTS -->
+
               <small class="text-muted d-block mt-1">
                 Password must contain:
+
                 <br />
+
                 • Minimum 8 characters
+
                 <br />
+
                 • At least one uppercase letter
+
                 <br />
+
                 • At least one lowercase letter
+
                 <br />
+
                 • At least one number
+
                 <br />
+
                 • At least one special character
               </small>
             </CCol>
 
-            <!-- Buttons -->
+            <!-- BUTTONS -->
 
             <CCol :xs="12">
               <div class="d-flex gap-2">
@@ -628,6 +699,5 @@ try {
         </CCardBody>
       </CCard>
     </CCol>
-
   </CRow>
 </template>

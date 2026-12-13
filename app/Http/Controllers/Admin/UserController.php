@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
+
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -44,7 +46,7 @@ class UserController extends Controller
             ],
             'role' => [
                 'required',
-                Rule::in(['hospital', 'vendor']),
+                Rule::in(['hospital', 'vendor', 'staff']),
             ],
         ];
 
@@ -78,7 +80,7 @@ class UserController extends Controller
             'phone.unique' => 'This phone number is already registered.',
             'password.min' => 'Password must be at least 8 characters.',
             'password.regex' => 'Password must contain uppercase, lowercase, number and special character.',
-            'role.in' => 'The selected role must be either hospital or vendor.',
+            'role.in' => 'The selected role must be either hospital or vendor or Staff.',
 
         ]);
 
@@ -94,20 +96,24 @@ class UserController extends Controller
 
         $user->save();
 
-        if(empty($id))
-        {
-                $mail_data=['logo'=>env('PUBLIC_URL').'logo.png','name'=>$user->name,'email'=>$user->email,
-                "password"=>$validated['password'],"loginUrl"=>env('APP_URL')];
-                Mail::to($user->email)->send(
-                    new WelcomeUserMail($mail_data)
-                );
+        if (empty($id)) {
+            $mail_data = [
+                'logo' => env('PUBLIC_URL') . 'logo.png',
+                'name' => $user->name,
+                'email' => $user->email,
+                "password" => $validated['password'],
+                "loginUrl" => env('APP_URL')
+            ];
+            Mail::to($user->email)->send(
+                new WelcomeUserMail($mail_data)
+            );
         }
-        $role=$request->role=='hospital'?'Hiring Organization':'Instititute';
+        $role = $request->role == 'hospital' ? 'Hiring Organization' : 'Instititute';
         return response()->json([
             'status' => true,
             'message' => $id
-                ? $role.' updated successfully.'
-                : $role.' saved successfully.',
+                ? $role . ' updated successfully.'
+                : $role . ' saved successfully.',
             'data' => $user,
         ]);
     }
@@ -140,15 +146,15 @@ class UserController extends Controller
 
             'role' => [
                 'required',
-                Rule::in(['hospital', 'vendor']),
+                Rule::in(['hospital', 'vendor', 'staff']),
             ],
         ];
-         $validated = $request->validate($rules, ['role.in' => 'The selected role must be either hospital or vendor.']);
+        $validated = $request->validate($rules, ['role.in' => 'The selected role must be either hospital or vendor.']);
         $perPage = $request->input('per_page', 10);
         $search = trim($request->input('keyword'));
 
         $query = User::query()
-            ->where('role',$request->role)
+            ->where('role', $request->role)
             ->select([
                 'id',
                 'name',
@@ -206,11 +212,11 @@ class UserController extends Controller
     public function delete(Request $request)
     {
 
-         $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'id' => 'required|integer|exists:users,id',
         ]);
 
-         if ($validator->fails()) {
+        if ($validator->fails()) {
             return response()->json([
                 'status' => false,
                 'message' => 'Validation error',
@@ -227,7 +233,7 @@ class UserController extends Controller
         ]);
     }
 
-     /**
+    /**
      * Search Vendor
      */
     public function search(Request $request)
@@ -236,26 +242,24 @@ class UserController extends Controller
             'search' => 'required',
         ]);
 
-         if ($validator->fails()) {
+        if ($validator->fails()) {
             return response()->json([
                 'status' => false,
                 'message' => 'Validation error',
                 'errors' => $validator->errors(),
             ], 422);
         }
-        $search=$request->search;
+        $search = $request->search;
         $vendors = User::query()
-        ->where('role', 'vendor')
-        ->where('name', 'like', '%' . $search . '%')
-        ->select('id', 'name')
-        ->get();
+            ->where('role', 'vendor')
+            ->where('name', 'like', '%' . $search . '%')
+            ->select('id', 'name')
+            ->get();
 
         return response()->json([
-            'status'=>true,
+            'status' => true,
             'data' => $vendors,
         ]);
-
-
     }
 
     /**
@@ -283,8 +287,8 @@ class UserController extends Controller
             'status' => $newStatus
         ]);
 
-    // Set custom alert messages based on the new status
-        $message = ($newStatus =='A')
+        // Set custom alert messages based on the new status
+        $message = ($newStatus == 'A')
             ? 'Vendor activated successfully.'
             : 'Vendor paused successfully.';
 
@@ -292,9 +296,5 @@ class UserController extends Controller
             'status' => true,
             'message' => $message,
         ]);
-
-
-
-
     }
 }

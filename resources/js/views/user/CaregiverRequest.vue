@@ -325,16 +325,13 @@ onMounted(() => {
                 <!-- Area -->
 
                 <div class="col-lg-3 col-md-6">
-                  <label class="form-label">Area</label>
+                  <label class="form-label">Preferred Pincode</label>
 
-                  <Select
-                    v-model="filters.area_id"
-                    :options="areas"
-                    optionLabel="name"
-                    optionValue="id"
-                    placeholder="All Areas"
-                    class="w-100"
-                    showClear />
+                  <input
+                    type="text"
+                    class="form-control"
+                    v-model.trim="filters.preferred_pincode"
+                    placeholder="Search by Preferred Pincode" />
                 </div>
 
                 <!-- Care Type -->
@@ -469,9 +466,9 @@ onMounted(() => {
 
               <!-- AREA -->
 
-              <Column header="Area">
+              <Column header="Preferred Pincode">
                 <template #body="{ data }">
-                  {{ data.area?.name || '-' }}
+                  {{ data.preferred_pincode || '-' }}
                 </template>
               </Column>
 
@@ -593,9 +590,9 @@ onMounted(() => {
         </div>
 
         <div class="col-md-6">
-          <label class="text-medium-emphasis small">Area</label>
+          <label class="text-medium-emphasis small">Preferred Pincode</label>
           <div class="fw-semibold">
-            {{ viewData.area?.name || '-' }}
+            {{ viewData.preferred_pincode || '-' }}
           </div>
         </div>
 

@@ -36,8 +36,8 @@ class CaregiverRequestController extends Controller
                 $q->orWhere('name', 'like', "%{$search}%");
             });
         }
-        if (!empty($request->area_id)) {
-            $query->where('area_id', $request->area_id);
+        if (!empty($request->preferred_pincode)) {
+            $query->where('preferred_pincode', $request->preferred_pincode);
         }
         if (!empty($request->care_type_id)) {
             $query->where('care_type_id', $request->care_type_id);
@@ -99,6 +99,7 @@ class CaregiverRequestController extends Controller
                     'primary_diagnosis' => $caregiverRequest->primary_medical_condition,
                     'phone_number' => $caregiverRequest->phone_number,
                     'gender' => $caregiverRequest->gender,
+                    'pin_code' => $caregiverRequest->pin_code,
                 ]);
 
                 $patient->patient_code = 'PT-' .
